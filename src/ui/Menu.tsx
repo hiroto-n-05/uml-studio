@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 export interface MenuItem {
   label: string;
@@ -25,7 +25,32 @@ export function Menu({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<CSSProperties>({});
   const ref = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  /** 画面内に収まるように、ボタンの位置からメニューの表示位置を決める */
+  const toggle = () => {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    const r = btnRef.current!.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const width = Math.min(260, vw - 16);
+    const left = align === 'left' ? Math.max(8, Math.min(r.left, vw - width - 8)) : Math.max(8, Math.min(r.right - width, vw - width - 8));
+    const below = vh - r.bottom;
+    const style: CSSProperties = { left, width };
+    if (below < 240 && r.top > below) {
+      style.bottom = vh - r.top + 4;
+      style.maxHeight = r.top - 12;
+    } else {
+      style.top = r.bottom + 4;
+      style.maxHeight = below - 12;
+    }
+    setPos(style);
+    setOpen(true);
+  };
   useEffect(() => {
     if (!open) return;
     const close = (e: PointerEvent) => {
@@ -42,11 +67,11 @@ export function Menu({
   const visible = items.filter((i) => i === 'separator' || 'heading' in i || !i.hidden);
   return (
     <div className={`menu-wrap ${className}`} ref={ref}>
-      <button className={`tb-btn ${open ? 'active' : ''}`} onClick={() => setOpen(!open)} title={title} aria-haspopup="menu" aria-expanded={open}>
+      <button ref={btnRef} className={`tb-btn ${open ? 'active' : ''}`} onClick={toggle} title={title} aria-haspopup="menu" aria-expanded={open}>
         {button}
       </button>
       {open && (
-        <div className={`menu ${align}`} role="menu">
+        <div className="menu" role="menu" style={pos}>
           {visible.map((it, i) => {
             if (it === 'separator') return <div key={i} className="menu-sep" />;
             if ('heading' in it)

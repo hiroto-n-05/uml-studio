@@ -157,21 +157,14 @@ select {
   position: relative;
 }
 .menu {
-  position: absolute;
-  top: calc(100% + 4px);
+  position: fixed;
   z-index: 50;
-  min-width: 240px;
+  overflow-y: auto;
   background: #fff;
   border: 1px solid var(--border);
   border-radius: 10px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
   padding: 6px;
-}
-.menu.left {
-  left: 0;
-}
-.menu.right {
-  right: 0;
 }
 .menu-item {
   display: flex;
