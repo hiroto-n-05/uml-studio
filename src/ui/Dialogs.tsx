@@ -182,6 +182,11 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
           <li>「Drive に保存」すると、以後の変更は自動で Google Drive に保存され、別の端末から「Drive から開く」で続きを編集できます。</li>
           <li>「ファイルに保存」で <code>○○.uml.json</code> として保存し、別の端末の「ファイルを開く」で開くこともできます。</li>
         </ul>
+        <p className="note">
+          <a href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noopener">
+            プライバシーポリシー
+          </a>
+        </p>
       </div>
     </Modal>
   );
