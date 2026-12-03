@@ -111,8 +111,8 @@ export const CLASS_KIND_LABELS: Record<ClassKind, string> = {
   class: 'クラス',
   abstract: '抽象クラス',
   interface: 'インターフェース',
-  externalClass: '外部クラス（名前だけ）',
-  externalInterface: '外部インターフェース（名前だけ）',
+  externalClass: '標準ライブラリのクラス（名前だけ）',
+  externalInterface: '標準ライブラリのインターフェース（名前だけ）',
 };
 
 export const VISIBILITY_LABELS: Record<Visibility, string> = {
@@ -121,6 +121,19 @@ export const VISIBILITY_LABELS: Record<Visibility, string> = {
   '#': '# protected',
   '~': '~ package',
 };
+
+/** 名前の入力候補（Java の講義でよく使う標準ライブラリ） */
+export const LIBRARY_CLASS_NAMES = [
+  'Object', 'String', 'Thread', 'Exception', 'RuntimeException',
+  'Frame', 'Panel', 'Canvas', 'Applet', 'JFrame', 'JPanel', 'JButton',
+  'Observable', 'WindowAdapter', 'MouseAdapter', 'KeyAdapter',
+  'ArrayList', 'HashMap', 'Random', 'Scanner',
+];
+export const LIBRARY_INTERFACE_NAMES = [
+  'Runnable', 'Observer', 'Comparable', 'Comparator', 'Iterable', 'Cloneable', 'Serializable',
+  'ActionListener', 'MouseListener', 'MouseMotionListener', 'KeyListener', 'WindowListener',
+  'List', 'Map', 'Collection',
+];
 
 export function isExternal(kind: ClassKind): boolean {
   return kind === 'externalClass' || kind === 'externalInterface';

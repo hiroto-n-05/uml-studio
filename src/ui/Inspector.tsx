@@ -4,6 +4,8 @@ import { newConstructor, newField, newMethod, newParam } from '../model/factory'
 import { changeKind, moveItem, renameClass, reverseRelation, updateClass, updateRelation } from '../model/ops';
 import {
   CLASS_KIND_LABELS,
+  LIBRARY_CLASS_NAMES,
+  LIBRARY_INTERFACE_NAMES,
   RELATION_LABELS,
   VISIBILITY_LABELS,
   hasEndLabels,
@@ -225,8 +227,22 @@ function ClassEditor({ c }: { c: ClassNode }) {
     <div className="inspector-body">
       <label className="block">
         クラス名
-        <input value={c.name} onChange={(e) => commitClass(c.id, (k) => renameClass(k, e.target.value), `c-name:${c.id}`)} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+        <input
+          value={c.name}
+          onChange={(e) => commitClass(c.id, (k) => renameClass(k, e.target.value), `c-name:${c.id}`)}
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          list={external ? 'library-names' : undefined}
+        />
       </label>
+      {external && (
+        <datalist id="library-names">
+          {(c.kind === 'externalInterface' ? LIBRARY_INTERFACE_NAMES : LIBRARY_CLASS_NAMES).map((n) => (
+            <option key={n} value={n} />
+          ))}
+        </datalist>
+      )}
       <label className="block">
         種類
         <select value={c.kind} onChange={(e) => commitClass(c.id, (k) => changeKind(k, e.target.value as ClassKind))}>
@@ -238,7 +254,7 @@ function ClassEditor({ c }: { c: ClassNode }) {
         </select>
       </label>
       {external ? (
-        <p className="note">標準ライブラリなどのクラスは、名前だけの箱で描きます。フィールドやメソッドは表示しません。</p>
+        <p className="note">標準ライブラリのクラスは、名前だけの箱で描きます（フィールド欄・メソッド欄なし）。クラス名の欄をタップすると、よく使う名前の候補が出ます。</p>
       ) : (
         <>
           <section>

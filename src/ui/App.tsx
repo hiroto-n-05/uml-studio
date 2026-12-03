@@ -35,7 +35,7 @@ import { Inspector, inspectorTitle } from './Inspector';
 import { Menu, type MenuEntry } from './Menu';
 
 const RELATION_KINDS: RelationKind[] = ['generalization', 'realization', 'dependency', 'association', 'aggregation', 'composition'];
-const CLASS_KINDS: ClassKind[] = ['class', 'abstract', 'interface', 'externalClass', 'externalInterface'];
+const CLASS_KINDS: ClassKind[] = ['class', 'abstract', 'interface'];
 
 function useNarrow(): boolean {
   const q = '(max-width: 760px)';
@@ -182,7 +182,13 @@ export function App() {
     { label: 'PNG をコピー（Word に貼り付け）', onSelect: () => void copyPng(), hidden: !canCopyPng() || narrow },
     { label: 'PNG を共有…', onSelect: () => void sharePng(), hidden: !canShare() },
   ];
-  const addMenu: MenuEntry[] = CLASS_KINDS.map((k) => ({ label: CLASS_KIND_LABELS[k], onSelect: () => addClassAtCenter(k) }));
+  const addMenu: MenuEntry[] = [
+    ...CLASS_KINDS.map((k) => ({ label: CLASS_KIND_LABELS[k], onSelect: () => addClassAtCenter(k) })),
+    'separator',
+    { heading: '標準ライブラリ（名前だけの箱）' },
+    { label: 'クラス（Frame、Thread など）', onSelect: () => addClassAtCenter('externalClass') },
+    { label: 'インターフェース（Runnable など）', onSelect: () => addClassAtCenter('externalInterface') },
+  ];
 
   const toolHint =
     tool !== 'select'
