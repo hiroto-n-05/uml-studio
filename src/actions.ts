@@ -3,6 +3,7 @@ import { addClass, deleteItems, duplicateClasses, pasteClasses } from './model/o
 import { DiagramParseError, safeFileName } from './model/serialize';
 import type { ClassKind, ClassNode } from './model/types';
 import { canShareFiles, downloadBlob, forgetFileHandle, openDiagramFile, saveDiagramFile, shareBlob } from './io/file';
+import { diagramToPng } from './io/png';
 import { syncNow } from './io/sync';
 import { measureText } from './render/measure';
 import { buildScene, sceneBounds } from './render/scene';
@@ -92,7 +93,6 @@ async function makePng(): Promise<Blob | null> {
     store.showToast('図が空です。');
     return null;
   }
-  const { diagramToPng } = await import('./io/png');
   return diagramToPng(d, getPrefs().exportScale);
 }
 

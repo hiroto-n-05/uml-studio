@@ -1,80 +1,83 @@
 import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import type { Diagram } from '../model/types';
 import { DiagramGraphic } from '../render/SceneSvg';
 import { measureText, FONT_FAMILY } from '../render/measure';
 import { buildScene, sceneBounds } from '../render/scene';
-import arimoRegular from '@fontsource/arimo/files/arimo-latin-400-normal.woff2?url';
-import arimoItalic from '@fontsource/arimo/files/arimo-latin-400-italic.woff2?url';
+// フォントはアプリ本体に埋め込んでおく（通信やキャッシュの状態に左右されないように）
+import arimoRegular from '@fontsource/arimo/files/arimo-latin-400-normal.woff2?inline';
+import arimoItalic from '@fontsource/arimo/files/arimo-latin-400-italic.woff2?inline';
 
 const MARGIN = 16;
+/** スマホでも確実に作れる画像の大きさの上限（画素数） */
+const MAX_PIXELS = 16_000_000;
+const MAX_SIDE = 8192;
 
-let fontCss: Promise<string> | null = null;
-
-async function toDataUrl(url: string): Promise<string> {
-  const res = await fetch(url);
-  const blob = await res.blob();
-  return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(r.result as string);
-    r.onerror = () => reject(r.error);
-    r.readAsDataURL(blob);
-  });
-}
-
-/** 画像化した SVG の中でもフォントが使えるよう、フォントを埋め込む CSS を作る */
-function embeddedFontCss(): Promise<string> {
-  if (!fontCss) {
-    fontCss = Promise.all([toDataUrl(arimoRegular), toDataUrl(arimoItalic)]).then(
-      ([n, i]) =>
-        `@font-face{font-family:'${FONT_FAMILY}';font-style:normal;font-weight:400;src:url(${n}) format('woff2');}` +
-        `@font-face{font-family:'${FONT_FAMILY}';font-style:italic;font-weight:400;src:url(${i}) format('woff2');}`,
-    );
-    fontCss.catch(() => {
-      fontCss = null;
-    });
-  }
-  return fontCss;
-}
+const FONT_CSS =
+  `@font-face{font-family:'${FONT_FAMILY}';font-style:normal;font-weight:400;src:url(${arimoRegular}) format('woff2');}` +
+  `@font-face{font-family:'${FONT_FAMILY}';font-style:italic;font-weight:400;src:url(${arimoItalic}) format('woff2');}`;
 
 /** 図を、背景が透明な SVG 文字列にする */
-export async function diagramToSvg(d: Diagram): Promise<{ svg: string; width: number; height: number } | null> {
+export function diagramToSvg(d: Diagram): { svg: string; width: number; height: number } | null {
   const scene = buildScene(d, measureText);
   const b = sceneBounds(scene);
   if (!b) return null;
   const width = Math.ceil(b.w + MARGIN * 2);
   const height = Math.ceil(b.h + MARGIN * 2);
-  const css = await embeddedFontCss();
-  const body = renderToStaticMarkup(createElement(DiagramGraphic, { diagram: d, scene }));
-  const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${b.x - MARGIN} ${b.y - MARGIN} ${width} ${height}">` +
-    `<style>${css}</style>${body}</svg>`;
-  return { svg, width, height };
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  try {
+    flushSync(() =>
+      root.render(
+        createElement(
+          'svg',
+          {
+            xmlns: 'http://www.w3.org/2000/svg',
+            width,
+            height,
+            viewBox: `${b.x - MARGIN} ${b.y - MARGIN} ${width} ${height}`,
+          },
+          createElement('style', null, FONT_CSS),
+          createElement(DiagramGraphic, { diagram: d, scene }),
+        ),
+      ),
+    );
+    const el = host.firstElementChild;
+    if (!el) throw new Error('図を描けませんでした');
+    return { svg: new XMLSerializer().serializeToString(el), width, height };
+  } finally {
+    root.unmount();
+  }
 }
 
 /** 図を PNG にする（背景透明） */
 export async function diagramToPng(d: Diagram, scale: number): Promise<Blob | null> {
-  const r = await diagramToSvg(d);
+  const r = diagramToSvg(d);
   if (!r) return null;
-  const url = URL.createObjectURL(new Blob([r.svg], { type: 'image/svg+xml' }));
+  // 大きすぎる図はスマホで失敗するので、倍率を自動で下げる
+  const fit = Math.min(scale, Math.sqrt(MAX_PIXELS / (r.width * r.height)), MAX_SIDE / r.width, MAX_SIDE / r.height);
+  const s = Math.max(fit, 0.5);
+  const url = URL.createObjectURL(new Blob([r.svg], { type: 'image/svg+xml;charset=utf-8' }));
   try {
     const img = new Image();
-    img.decoding = 'sync';
     await new Promise<void>((resolve, reject) => {
       img.onload = () => resolve();
-      img.onerror = () => reject(new Error('画像の作成に失敗しました'));
+      img.onerror = () => reject(new Error('図を画像に変換できませんでした'));
       img.src = url;
     });
     // 埋め込みフォントの反映を待つ
     await new Promise((res) => setTimeout(res, 50));
     const canvas = document.createElement('canvas');
-    canvas.width = Math.round(r.width * scale);
-    canvas.height = Math.round(r.height * scale);
+    canvas.width = Math.max(1, Math.round(r.width * s));
+    canvas.height = Math.max(1, Math.round(r.height * s));
     const ctx = canvas.getContext('2d');
-    if (!ctx) return null;
-    ctx.scale(scale, scale);
+    if (!ctx) throw new Error('この端末では画像を作れませんでした');
+    ctx.scale(s, s);
     ctx.drawImage(img, 0, 0, r.width, r.height);
-    return await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('画像が大きすぎます。設定で解像度を下げてください');
+    return blob;
   } finally {
     URL.revokeObjectURL(url);
   }
