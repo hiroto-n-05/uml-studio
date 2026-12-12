@@ -84,6 +84,7 @@ export function newRelation(kind: RelationKind, source: string, target: string):
     sourceRole: '',
     targetRole: '',
     route: null,
+    lineStyle: 'orthogonal',
   };
 }
 

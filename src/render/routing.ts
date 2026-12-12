@@ -249,11 +249,41 @@ interface EndInfo {
   fixedPos: boolean;
 }
 
+/** 箱の中心から点 toward へ向かう線が、箱の枠と交わる点と辺 */
+function borderToward(r: Rect, toward: Point): { p: Point; side: Side } {
+  const c = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+  const dx = toward.x - c.x;
+  const dy = toward.y - c.y;
+  if (dx === 0 && dy === 0) return { p: { x: c.x, y: r.y }, side: 'top' };
+  const tx = dx === 0 ? Infinity : r.w / 2 / Math.abs(dx);
+  const ty = dy === 0 ? Infinity : r.h / 2 / Math.abs(dy);
+  const t = Math.min(tx, ty);
+  const side: Side = tx < ty ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'bottom' : 'top';
+  return { p: { x: c.x + dx * t, y: c.y + dy * t }, side };
+}
+
+/** 斜めの直線で結ぶ。接続位置を手動で指定していればそこを使う */
+export function routeStraight(ra: Rect, rb: Rect, o: RouteOverride | null): RoutedRelation & { id: '' } {
+  const ca = { x: ra.x + ra.w / 2, y: ra.y + ra.h / 2 };
+  const cb = { x: rb.x + rb.w / 2, y: rb.y + rb.h / 2 };
+  const fixedA = o?.sourceSide && o.sourcePos !== undefined ? portPoint(ra, o.sourceSide, o.sourcePos) : null;
+  const fixedB = o?.targetSide && o.targetPos !== undefined ? portPoint(rb, o.targetSide, o.targetPos) : null;
+  const a = fixedA ? { p: fixedA, side: o!.sourceSide! } : borderToward(ra, fixedB ?? cb);
+  const b = fixedB ? { p: fixedB, side: o!.targetSide! } : borderToward(rb, fixedA ?? ca);
+  return { id: '', points: [a.p, b.p], sourceSide: a.side, targetSide: b.side, midAxis: null, mid: null };
+}
+
 /** すべての関係の経路を計算する */
 export function routeAll(rects: Map<string, Rect>, relations: Relation[]): Map<string, RoutedRelation> {
   const allRects = [...rects.values()];
   const result = new Map<string, RoutedRelation>();
-  const valid = relations.filter((r) => rects.has(r.source) && rects.has(r.target) && r.source !== r.target);
+  const usable = relations.filter((r) => rects.has(r.source) && rects.has(r.target) && r.source !== r.target);
+  for (const rel of usable) {
+    if (rel.lineStyle !== 'straight') continue;
+    result.set(rel.id, { ...routeStraight(rects.get(rel.source)!, rects.get(rel.target)!, rel.route), id: rel.id });
+  }
+  // 以降は直角の線だけを扱う
+  const valid = usable.filter((r) => r.lineStyle !== 'straight');
 
   // 1. 辺を決める（接続点は辺の中央と仮定）
   const chosen = new Map<string, { s1: Side; s2: Side }>();

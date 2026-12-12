@@ -156,7 +156,7 @@ export function Canvas({ scene, onOpenEditor }: Props) {
         if (!s.pendingSource) {
           store.set({ pendingSource: hit.id });
         } else if (s.pendingSource !== hit.id) {
-          const res = addRelation(s.diagram, s.tool, s.pendingSource, hit.id);
+          const res = addRelation(s.diagram, s.tool, s.pendingSource, hit.id, getPrefs().lineStyle);
           if (res) {
             store.commit(res.diagram);
             store.set({ tool: 'select', pendingSource: null, selection: { classes: [], relations: [res.id] } });

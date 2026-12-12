@@ -1,4 +1,4 @@
-import type { ClassKind, ClassNode, Diagram, Relation, RelationKind } from './types';
+import type { ClassKind, ClassNode, Diagram, LineStyle, Relation, RelationKind } from './types';
 import { cloneClass, newClass, newRelation } from './factory';
 
 export function updateClass(d: Diagram, id: string, fn: (c: ClassNode) => ClassNode): Diagram {
@@ -60,11 +60,23 @@ export function pasteClasses(d: Diagram, items: ClassNode[], offset: number): { 
   return { diagram: { ...d, classes: [...d.classes, ...copies] }, ids: copies.map((c) => c.id) };
 }
 
-export function addRelation(d: Diagram, kind: RelationKind, source: string, target: string): { diagram: Diagram; id: string } | null {
+export function addRelation(
+  d: Diagram,
+  kind: RelationKind,
+  source: string,
+  target: string,
+  lineStyle: LineStyle = 'orthogonal',
+): { diagram: Diagram; id: string } | null {
   if (source === target) return null;
-  const r = newRelation(kind, source, target);
+  const r = { ...newRelation(kind, source, target), lineStyle };
   if (kind === 'association') r.navigable = false;
   return { diagram: { ...d, relations: [...d.relations, r] }, id: r.id };
+}
+
+/** 選んだ線の形をまとめて変える（手動の調整は元に戻す） */
+export function setLineStyle(d: Diagram, ids: string[], lineStyle: LineStyle): Diagram {
+  const set = new Set(ids);
+  return { ...d, relations: d.relations.map((r) => (set.has(r.id) && r.lineStyle !== lineStyle ? { ...r, lineStyle, route: null } : r)) };
 }
 
 export function reverseRelation(r: Relation): Relation {

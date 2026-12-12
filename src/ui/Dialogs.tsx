@@ -93,6 +93,13 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
           グリッドに吸着する
         </label>
         <label className="inline">
+          新しく作る線の形
+          <select value={prefs.lineStyle} onChange={(e) => setPrefs({ lineStyle: e.target.value === 'straight' ? 'straight' : 'orthogonal' })}>
+            <option value="orthogonal">直角に折れる線</option>
+            <option value="straight">斜めの直線</option>
+          </select>
+        </label>
+        <label className="inline">
           PNG の解像度
           <select value={prefs.exportScale} onChange={(e) => setPrefs({ exportScale: Number(e.target.value) as 2 | 3 | 4 })}>
             <option value={2}>2倍</option>
@@ -124,7 +131,7 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
             汎化・実現は「子 → 親」、依存は「使う側 → 使われる側」、集約・コンポジションは「部品 → 全体」です。
           </li>
           <li>
-            <b>線の調整</b>：関係を選ぶと、端の ● で接続位置を、中央の ■ で折れ曲がる位置を変えられます。
+            <b>線の調整</b>：関係を選ぶと、端の ● で接続位置を、中央の ■ で折れ曲がる位置を変えられます。編集画面の「線の形」で、直角の線と斜めの直線を切り替えられます（範囲選択すれば、まとめて切り替えられます）。
           </li>
           <li>
             <b>幅の変更</b>：クラスを選び、右端の取っ手をドラッグします。長いメソッドは引数の区切りで折り返します。

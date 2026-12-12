@@ -148,6 +148,36 @@ describe('直角の経路', () => {
     expect(r.points.some((p) => p.y === 120)).toBe(true);
   });
 
+  it('斜めの線は、箱の中心どうしを結ぶ向きで枠から枠へ引く', () => {
+    const rects = new Map<string, Rect>([
+      ['main', { x: 100, y: 0, w: 200, h: 100 }],
+      ['left', { x: 0, y: 300, w: 100, h: 60 }],
+    ]);
+    const rel = { ...newRelation('dependency', 'main', 'left'), id: 'r', lineStyle: 'straight' as const };
+    const r = routeAll(rects, [rel]).get('r')!;
+    expect(r.points.length).toBe(2);
+    expect(r.sourceSide).toBe('bottom');
+    expect(r.targetSide).toBe('top');
+    expect(r.points[0].y).toBe(100);
+    expect(r.points[1].y).toBe(300);
+    // 斜めになっている
+    expect(r.points[0].x).not.toBe(r.points[1].x);
+  });
+
+  it('斜めの線は、直角の線の接続位置の割り振りに影響しない', () => {
+    const rects = new Map<string, Rect>([
+      ['p', { x: 0, y: 0, w: 200, h: 100 }],
+      ['c', { x: 0, y: 300, w: 200, h: 100 }],
+      ['x', { x: 400, y: 300, w: 100, h: 100 }],
+    ]);
+    const res = routeAll(rects, [
+      { ...newRelation('generalization', 'c', 'p'), id: 'g' },
+      { ...newRelation('dependency', 'x', 'p'), id: 'd', lineStyle: 'straight' as const },
+    ]);
+    expect(res.get('g')!.points.length).toBe(2);
+    expect(res.get('g')!.points[0].x).toBe(res.get('g')!.points[1].x);
+  });
+
   it('一直線上の点は取り除く', () => {
     expect(simplify([{ x: 0, y: 0 }, { x: 0, y: 5 }, { x: 0, y: 10 }, { x: 5, y: 10 }])).toEqual([
       { x: 0, y: 0 },
@@ -167,6 +197,14 @@ describe('保存形式', () => {
     expect(() => parseDiagram('{"foo":1}')).toThrow();
     expect(() => parseDiagram('not json')).toThrow();
   });
+  it('線の形を保存・読み込みでき、古いファイルは直角になる', () => {
+    const d = { ...emptyDiagram(), classes: [cls('A', 0, 0), cls('B', 0, 200)], relations: [{ ...newRelation('dependency', 'A', 'B'), lineStyle: 'straight' as const }] };
+    expect(parseDiagram(JSON.stringify(d)).relations[0].lineStyle).toBe('straight');
+    const old = JSON.parse(JSON.stringify(d));
+    delete old.relations[0].lineStyle;
+    expect(parseDiagram(JSON.stringify(old)).relations[0].lineStyle).toBe('orthogonal');
+  });
+
   it('存在しないクラスへの関係は捨てる', () => {
     const d = { ...emptyDiagram(), classes: [cls('A', 0, 0)], relations: [newRelation('dependency', 'A', 'ZZZ')] };
     expect(parseDiagram(JSON.stringify(d)).relations.length).toBe(0);

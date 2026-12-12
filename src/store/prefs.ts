@@ -1,13 +1,16 @@
 import { useSyncExternalStore } from 'react';
+import type { LineStyle } from '../model/types';
 
 /** 端末ごとの設定（図のファイルには含めない） */
 export interface Prefs {
   snapToGrid: boolean;
   exportScale: 2 | 3 | 4;
+  /** 新しく作る関係の線の形 */
+  lineStyle: LineStyle;
 }
 
 const KEY = 'uml-studio:prefs';
-const defaults: Prefs = { snapToGrid: true, exportScale: 3 };
+const defaults: Prefs = { snapToGrid: true, exportScale: 3, lineStyle: 'orthogonal' };
 
 function load(): Prefs {
   try {
@@ -17,6 +20,7 @@ function load(): Prefs {
     return {
       snapToGrid: typeof o.snapToGrid === 'boolean' ? o.snapToGrid : defaults.snapToGrid,
       exportScale: [2, 3, 4].includes(o.exportScale) ? o.exportScale : defaults.exportScale,
+      lineStyle: o.lineStyle === 'straight' ? 'straight' : 'orthogonal',
     };
   } catch {
     return defaults;

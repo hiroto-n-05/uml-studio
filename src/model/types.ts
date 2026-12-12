@@ -68,6 +68,9 @@ export interface RouteOverride {
   mid?: number;
 }
 
+/** 線の形：直角に折れる線／斜めの直線 */
+export type LineStyle = 'orthogonal' | 'straight';
+
 export interface Relation {
   id: string;
   kind: RelationKind;
@@ -82,6 +85,7 @@ export interface Relation {
   sourceRole: string;
   targetRole: string;
   route: RouteOverride | null;
+  lineStyle: LineStyle;
 }
 
 export interface DiagramSettings {

@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode, type PointerEvent as RPointerEvent } from 'react';
 import { deleteSelection, duplicateSelection } from '../actions';
 import { newConstructor, newField, newMethod, newParam } from '../model/factory';
-import { changeKind, moveItem, renameClass, reverseRelation, updateClass, updateRelation } from '../model/ops';
+import { changeKind, moveItem, renameClass, reverseRelation, setLineStyle, updateClass, updateRelation } from '../model/ops';
 import {
   CLASS_KIND_LABELS,
   LIBRARY_CLASS_NAMES,
@@ -13,6 +13,7 @@ import {
   type ClassKind,
   type ClassNode,
   type Field,
+  type LineStyle,
   type Method,
   type Relation,
   type RelationKind,
@@ -377,7 +378,20 @@ function RelationEditor({ r, names }: { r: Relation; names: Map<string, string> 
         </section>
       )}
       <section>
-        <h3>線の経路</h3>
+        <h3>線の形</h3>
+        <div className="seg" role="radiogroup" aria-label="線の形">
+          {(['orthogonal', 'straight'] as LineStyle[]).map((ls) => (
+            <button
+              key={ls}
+              role="radio"
+              aria-checked={r.lineStyle === ls}
+              className={`seg-btn ${r.lineStyle === ls ? 'active' : ''}`}
+              onClick={() => store.commit(setLineStyle(store.get().diagram, [r.id], ls))}
+            >
+              {ls === 'orthogonal' ? '直角' : '斜め（直線）'}
+            </button>
+          ))}
+        </div>
         {r.route ? (
           <div className="btn-row">
             <span className="note">手動で調整済み</span>
@@ -386,7 +400,11 @@ function RelationEditor({ r, names }: { r: Relation; names: Map<string, string> 
             </button>
           </div>
         ) : (
-          <p className="note">自動。線の端（●）をドラッグすると接続位置を、中央の■をドラッグすると折れ曲がる位置を変えられます。</p>
+          <p className="note">
+            {r.lineStyle === 'straight'
+              ? '自動（箱の中心どうしを結ぶ向き）。線の端（●）をドラッグすると接続位置を変えられます。'
+              : '自動。線の端（●）をドラッグすると接続位置を、中央の■をドラッグすると折れ曲がる位置を変えられます。'}
+          </p>
         )}
       </section>
       <div className="btn-row footer-actions">
@@ -439,6 +457,17 @@ export function Inspector({ scene }: { scene: Scene }): ReactNode {
         <p>
           クラス {selection.classes.length} 個、関係 {selection.relations.length} 本を選択中です。ドラッグでまとめて移動できます。
         </p>
+        {selection.relations.length > 0 && (
+          <div className="btn-row">
+            <span className="note">選んだ線の形：</span>
+            <button className="btn small" onClick={() => store.commit(setLineStyle(store.get().diagram, selection.relations, 'orthogonal'))}>
+              すべて直角に
+            </button>
+            <button className="btn small" onClick={() => store.commit(setLineStyle(store.get().diagram, selection.relations, 'straight'))}>
+              すべて斜めに
+            </button>
+          </div>
+        )}
         <div className="btn-row footer-actions">
           {selection.classes.length > 0 && (
             <button className="btn" onClick={duplicateSelection}>

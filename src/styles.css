@@ -830,3 +830,27 @@ select.vis {
 .narrow .toast {
   bottom: 76px;
 }
+
+/* 2択の切り替えボタン */
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  align-self: flex-start;
+}
+.seg-btn {
+  border: none;
+  background: #fff;
+  padding: 6px 14px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.seg-btn + .seg-btn {
+  border-left: 1px solid var(--border);
+}
+.seg-btn.active {
+  background: var(--accent-weak);
+  color: var(--accent);
+  font-weight: 600;
+}

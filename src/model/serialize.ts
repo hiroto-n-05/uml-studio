@@ -115,6 +115,7 @@ function parseRelation(v: unknown): Relation | null {
     sourceRole: str(v.sourceRole),
     targetRole: str(v.targetRole),
     route: parseRoute(v.route),
+    lineStyle: v.lineStyle === 'straight' ? 'straight' : 'orthogonal',
   };
 }
 
