@@ -843,6 +843,9 @@ select.vis {
   border: none;
   background: #fff;
   padding: 6px 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   cursor: pointer;
   font-size: 13px;
 }

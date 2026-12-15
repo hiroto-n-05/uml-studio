@@ -21,6 +21,7 @@ import {
 } from '../model/types';
 import type { Scene } from '../render/scene';
 import { store, useApp } from '../store/store';
+import { RelationIcon } from './icons';
 
 const VIS_LIST: Visibility[] = ['+', '-', '#', '~'];
 
@@ -352,9 +353,24 @@ function RelationEditor({ r, names }: { r: Relation; names: Map<string, string> 
         ⇄ 向きを反転
       </button>
       {r.kind === 'association' && (
-        <div className="checks">
-          <Check label="参照の向きに矢印を付ける" checked={r.navigable} onChange={(v) => commitRelation(r.id, (x) => ({ ...x, navigable: v }))} />
-        </div>
+        <section>
+          <h3>関連の線</h3>
+          <div className="seg" role="radiogroup" aria-label="関連の線">
+            {[false, true].map((nav) => (
+              <button
+                key={String(nav)}
+                role="radio"
+                aria-checked={r.navigable === nav}
+                className={`seg-btn ${r.navigable === nav ? 'active' : ''}`}
+                onClick={() => commitRelation(r.id, (x) => ({ ...x, navigable: nav }))}
+              >
+                <RelationIcon kind="association" navigable={nav} />
+                {nav ? '矢印付き' : '線だけ'}
+              </button>
+            ))}
+          </div>
+          {r.navigable && <p className="note">矢印は「{names.get(r.target)}」側に付きます。逆にしたいときは「向きを反転」を押します。</p>}
+        </section>
       )}
       {hasEndLabels(r.kind) && (
         <section>

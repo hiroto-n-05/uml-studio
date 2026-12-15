@@ -24,17 +24,25 @@ import { driveConfigured } from '../config';
 import { hasValidToken, wasSignedIn } from '../io/drive';
 import { saveToDriveAsNew, signOutDrive, syncNow, checkRemote, unlinkDrive } from '../io/sync';
 import { supportsFsAccess } from '../io/file';
-import { CLASS_KIND_LABELS, RELATION_LABELS, type ClassKind, type RelationKind } from '../model/types';
+import { CLASS_KIND_LABELS, type ClassKind, type RelationKind } from '../model/types';
 import { loadDiagramFonts, measureText } from '../render/measure';
 import { buildScene } from '../render/scene';
-import { store, useApp, type SyncStatus } from '../store/store';
+import { TOOL_LABELS, store, toolKind, useApp, type RelationTool, type SyncStatus } from '../store/store';
 import { Canvas } from './Canvas';
 import { ConflictDialog, DriveOpenDialog, HelpDialog, SettingsDialog } from './Dialogs';
 import { Icons, RelationIcon } from './icons';
 import { Inspector, inspectorTitle } from './Inspector';
 import { Menu, type MenuEntry } from './Menu';
 
-const RELATION_KINDS: RelationKind[] = ['generalization', 'realization', 'dependency', 'association', 'aggregation', 'composition'];
+const RELATION_TOOLS: RelationTool[] = ['generalization', 'realization', 'dependency', 'association', 'navAssociation', 'aggregation', 'composition'];
+
+function toolHintText(tool: RelationTool, picking: boolean): string {
+  const k: RelationKind = toolKind(tool);
+  if (picking) return `${TOOL_LABELS[tool]}：終点のクラスを選んでください`;
+  const [from, to] =
+    k === 'generalization' ? ['子', '親'] : k === 'realization' ? ['子', 'インターフェース'] : k === 'aggregation' || k === 'composition' ? ['部品', '全体'] : ['使う側', '使われる側'];
+  return `${TOOL_LABELS[tool]}：始点のクラスを選んでください（${from} → ${to}）`;
+}
 const CLASS_KINDS: ClassKind[] = ['class', 'abstract', 'interface'];
 
 function useNarrow(): boolean {
@@ -190,12 +198,7 @@ export function App() {
     { label: 'インターフェース（Runnable など）', onSelect: () => addClassAtCenter('externalInterface') },
   ];
 
-  const toolHint =
-    tool !== 'select'
-      ? pendingSource
-        ? `${RELATION_LABELS[tool]}：終点のクラスを選んでください`
-        : `${RELATION_LABELS[tool]}：始点のクラスを選んでください（${tool === 'generalization' || tool === 'realization' ? '子' : tool === 'aggregation' || tool === 'composition' ? '部品' : '使う側'} → ${tool === 'generalization' ? '親' : tool === 'realization' ? 'インターフェース' : tool === 'aggregation' || tool === 'composition' ? '全体' : '使われる側'}）`
-      : null;
+  const toolHint = tool !== 'select' ? toolHintText(tool, !!pendingSource) : null;
 
   const tools = (
     <div className="tools" role="toolbar" aria-label="作図ツール">
@@ -213,15 +216,15 @@ export function App() {
       <button className={`tb-btn ${tool === 'select' ? 'active' : ''}`} onClick={() => store.set({ tool: 'select', pendingSource: null })} title="選択">
         {Icons.pointer}
       </button>
-      {RELATION_KINDS.map((k) => (
+      {RELATION_TOOLS.map((k) => (
         <button
           key={k}
           className={`tb-btn rel ${tool === k ? 'active' : ''}`}
           onClick={() => store.set({ tool: tool === k ? 'select' : k, pendingSource: null })}
-          title={RELATION_LABELS[k]}
-          aria-label={RELATION_LABELS[k]}
+          title={TOOL_LABELS[k]}
+          aria-label={TOOL_LABELS[k]}
         >
-          <RelationIcon kind={k} />
+          <RelationIcon kind={toolKind(k)} navigable={k === 'navAssociation'} />
         </button>
       ))}
       <span className="tb-sep" />

@@ -1,9 +1,20 @@
 import { useSyncExternalStore } from 'react';
-import type { Diagram, RelationKind } from '../model/types';
+import { RELATION_LABELS, type Diagram, type RelationKind } from '../model/types';
 import { emptyDiagram } from '../model/factory';
 import { parseDiagram, serializeDiagram } from '../model/serialize';
 
-export type Tool = 'select' | RelationKind;
+/** 'navAssociation' は「矢印付きの関連」を作るツール */
+export type RelationTool = RelationKind | 'navAssociation';
+export type Tool = 'select' | RelationTool;
+
+export const TOOL_LABELS: Record<RelationTool, string> = {
+  ...RELATION_LABELS,
+  association: '関連（線だけ）',
+  navAssociation: '関連（矢印付き）',
+};
+
+/** ツールが作る関係の種類 */
+export const toolKind = (t: RelationTool): RelationKind => (t === 'navAssociation' ? 'association' : t);
 
 export type SyncStatus = 'none' | 'saved' | 'saving' | 'pending' | 'offline' | 'needsLogin' | 'conflict' | 'error';
 

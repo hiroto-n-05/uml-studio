@@ -5,7 +5,7 @@ import { ClassGraphic, RelationGraphic, pointsAttr } from '../render/SceneSvg';
 import { findMidSegment, nearestSide, type Point, type Rect } from '../render/routing';
 import type { Scene } from '../render/scene';
 import { getPrefs } from '../store/prefs';
-import { store, useApp } from '../store/store';
+import { store, toolKind, useApp } from '../store/store';
 import { getView, setCanvasSize, setView, useView, zoomAt } from '../store/view';
 
 const GRID = 10;
@@ -156,7 +156,7 @@ export function Canvas({ scene, onOpenEditor }: Props) {
         if (!s.pendingSource) {
           store.set({ pendingSource: hit.id });
         } else if (s.pendingSource !== hit.id) {
-          const res = addRelation(s.diagram, s.tool, s.pendingSource, hit.id, getPrefs().lineStyle);
+          const res = addRelation(s.diagram, toolKind(s.tool), s.pendingSource, hit.id, getPrefs().lineStyle, s.tool === 'navAssociation');
           if (res) {
             store.commit(res.diagram);
             store.set({ tool: 'select', pendingSource: null, selection: { classes: [], relations: [res.id] } });

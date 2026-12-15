@@ -66,10 +66,11 @@ export function addRelation(
   source: string,
   target: string,
   lineStyle: LineStyle = 'orthogonal',
+  navigable = false,
 ): { diagram: Diagram; id: string } | null {
   if (source === target) return null;
   const r = { ...newRelation(kind, source, target), lineStyle };
-  if (kind === 'association') r.navigable = false;
+  r.navigable = kind === 'association' && navigable;
   return { diagram: { ...d, relations: [...d.relations, r] }, id: r.id };
 }
 

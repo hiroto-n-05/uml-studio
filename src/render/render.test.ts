@@ -4,6 +4,8 @@ import { parseDiagram, serializeDiagram } from '../model/serialize';
 import type { ClassNode, Diagram } from '../model/types';
 import { fieldText, layoutClass, methodText, wrapMethod } from './layout';
 import { approxMeasure } from './measure';
+import { addRelation } from '../model/ops';
+import { markerFor } from './scene';
 import { routeAll, simplify, type Rect } from './routing';
 import { buildScene } from './scene';
 
@@ -220,5 +222,21 @@ describe('図全体', () => {
     const end = shape.linePoints[shape.linePoints.length - 1];
     expect(end.y - tip.y).toBeCloseTo(13);
     expect(shape.markerPoints.length).toBe(3);
+  });
+});
+
+describe('関連の矢印', () => {
+  it('線だけ／矢印付きを選んで作れる', () => {
+    const d = emptyDiagram();
+    const plain = addRelation(d, 'association', 'a', 'b');
+    const nav = addRelation(d, 'association', 'a', 'b', 'orthogonal', true);
+    const r0 = plain!.diagram.relations[0];
+    const r1 = nav!.diagram.relations[0];
+    expect(r0.navigable).toBe(false);
+    expect(r1.navigable).toBe(true);
+    expect(markerFor(r0.kind, r0.navigable)).toBe(null);
+    expect(markerFor(r1.kind, r1.navigable)).toBe('arrow');
+    // 関連以外では矢印の指定は無視する
+    expect(addRelation(d, 'aggregation', 'a', 'b', 'orthogonal', true)!.diagram.relations[0].navigable).toBe(false);
   });
 });

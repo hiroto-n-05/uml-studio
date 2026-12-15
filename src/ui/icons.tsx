@@ -3,7 +3,7 @@ import type { RelationKind } from '../model/types';
 
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
 
-export function RelationIcon({ kind }: { kind: RelationKind }): ReactNode {
+export function RelationIcon({ kind, navigable = false }: { kind: RelationKind; navigable?: boolean }): ReactNode {
   const dashed = kind === 'realization' || kind === 'dependency';
   const line = <line x1={3} y1={12} x2={kind === 'generalization' || kind === 'realization' ? 19 : kind === 'aggregation' || kind === 'composition' ? 17 : 26} y2={12} {...S} strokeDasharray={dashed ? '3 2.5' : undefined} />;
   let marker: ReactNode = null;
@@ -22,7 +22,7 @@ export function RelationIcon({ kind }: { kind: RelationKind }): ReactNode {
       marker = <polygon points="17,12 22,8.5 27,12 22,15.5" {...S} fill="currentColor" />;
       break;
     case 'association':
-      marker = null;
+      marker = navigable ? <polyline points="21,7.5 27,12 21,16.5" {...S} /> : null;
   }
   return (
     <svg width={30} height={24} viewBox="0 0 30 24" aria-hidden>
